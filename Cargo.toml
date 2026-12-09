@@ -1,21 +1,29 @@
 [package]
-name = "xmip-template-rust"
+name = "xmip-core-firewall"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-repository = "https://github.com/xmip-io/xmip-template-rust"
-description = "Starter template for a Rust Xmip module repository."
+repository = "https://github.com/xmip-io/xmip-core-firewall"
+description = "The firewall an environment declares between a cluster and its Parties' far ends: its openings, held to the cluster's file, and every crossing each node makes, open, closed or not declared."
 publish.workspace = true
 
 [lib]
 path = "src/lib.rs"
 
-# Another estate crate is taken from the root's [workspace.dependencies], by
-# path, under the key the root holds for it, with what is this crate's own
-# beside it (TEMPLATE_SETUP.md, *Depending on another Xmip module*):
-#
-#     xmip-context = { workspace = true }
 [dependencies]
+serde = { version = "1", features = ["derive"] }
+toml = "1.2.1"
+# The cluster's file the firewall stands beside, read by configure's one
+# model of it: each node's capabilities and roles, its slice, the Locations
+# placed on each, and placement's Gate, which the firewall is (ADR-0056 and
+# ADR-0072, amendments 2026-12-08 and 2026-12-09).
+configure = { workspace = true }
+# A node's roles, which say whom it opens its listeners to.
+node = { workspace = true }
+
+[dev-dependencies]
+# The test cluster, whose nodes the firewall's tests are written with.
+configure = { workspace = true, features = ["test-support"] }
 
 [lints]
 workspace = true
