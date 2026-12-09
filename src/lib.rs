@@ -28,7 +28,7 @@ pub use crossing::{ANY_FAR_END, Crossing, Declared, NOT_DECLARED, crossings, eve
 use std::fmt;
 use std::path::Path;
 
-use configure::cluster::{self, ENVIRONMENT};
+use configure::cluster;
 use configure::placed::{self, Gate, Placed, Placement};
 use configure::section;
 use serde::Deserialize;
@@ -401,25 +401,14 @@ fn requirements(cluster: &str) -> Result<Vec<(Placed, String, Vec<String>)>, Str
 }
 
 /// The firewall's file the cluster's file `cluster` names in
-/// `[environment]`, relative to it; none where it names none.
+/// `[environment]`, relative to it; none where it names none. Read by
+/// configure's one reader of the files `[environment]` names
+/// (`configure::cluster::environment_file`).
 ///
 /// # Errors
 /// Where the text is not TOML, or names it as anything but a path.
 pub fn named(cluster: &str) -> Result<Option<String>, String> {
-    let table: toml::Table = cluster
-        .parse()
-        .map_err(|failure| format!("the cluster's file is not TOML: {failure}"))?;
-    match table
-        .get(ENVIRONMENT)
-        .and_then(|environment| environment.get(FIREWALL))
-    {
-        None => Ok(None),
-        Some(toml::Value::String(path)) if !path.trim().is_empty() => Ok(Some(path.clone())),
-        Some(_) => Err(format!(
-            "[{ENVIRONMENT}] {FIREWALL} names the firewall's file, a path relative to the \
-             cluster's file"
-        )),
-    }
+    cluster::environment_file(cluster, FIREWALL)
 }
 
 /// The firewall the cluster's file `cluster`, read from `path`, names
@@ -429,15 +418,8 @@ pub fn named(cluster: &str) -> Result<Option<String>, String> {
 /// # Errors
 /// Where the firewall's file cannot be read or does not read.
 pub fn beside(cluster: &str, path: &Path) -> Result<Option<Firewall>, String> {
-    let Some(name) = named(cluster)? else {
+    let Some((_, text)) = cluster::environment_text(cluster, FIREWALL, path)? else {
         return Ok(None);
     };
-    let file = path.parent().unwrap_or_else(|| Path::new("")).join(name);
-    let text = std::fs::read_to_string(&file).map_err(|failure| {
-        format!(
-            "the firewall {} could not be read: {failure}",
-            file.display()
-        )
-    })?;
     Firewall::read(&text).map(Some)
 }
