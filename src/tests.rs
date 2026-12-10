@@ -351,6 +351,7 @@ fn a_location_is_opened_to_the_far_end_its_node_s_opening_of_its_path_names() {
         application: "A".to_string(),
         name: name.to_string(),
         node: node.to_string(),
+        port: None,
     };
     let opens = |placed, name: &str, node: &str| {
         firewall

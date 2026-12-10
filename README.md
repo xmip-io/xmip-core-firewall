@@ -42,9 +42,10 @@ repo where functionality, enums or objects does not belong*).
 
 - The runtime counts each attempt a node makes or takes by the `Direction`
   it crosses in (`runtime::crossed`), and composes the crossings the
-  Firewall Report sets those counts beside (`runtime::report`).
-- `xmip-core-report`'s Firewall Quest presents every crossing, open,
-  closed or not declared, beside what the nodes attempted.
+  Firewall & Proxy Report sets those counts beside (`runtime::report`).
+- `xmip-core-report`'s Firewall & Proxy Quest presents every crossing,
+  open or blocked, by the firewall, the proxy or both, and why, beside what
+  the nodes attempted.
 - `xmip-service --openings` says each opening a node's machine needs, which
   Deploy-XmipEnvironment writes as Windows Defender Firewall and firewalld
   rules, and `--slice --bind` binds each Location behind it.

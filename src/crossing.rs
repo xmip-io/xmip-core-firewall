@@ -1,6 +1,7 @@
 //! Every crossing one node makes, taken from the cluster's file and its
 //! firewall, and each tried as the firewall would meet it: what the
-//! Firewall Report presents (ADR-0072, amendment 2026-12-08).
+//! Firewall & Proxy Report presents (ADR-0072, amendments 2026-12-08 and
+//! 2026-12-10).
 //!
 //! A node opens its operate listener to the nodes that operate and monitor
 //! it, a Storage node its listener to every other node, and each Receive
