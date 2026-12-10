@@ -55,7 +55,7 @@ repo where functionality, enums or objects does not belong*).
 
 It opens and closes nothing on a machine: the machine's own firewall does,
 from the rules Deploy-XmipEnvironment writes. An inbound attempt a
-machine's firewall drops is counted nowhere yet (open problem 454).
+machine's firewall drops is counted nowhere yet (open problem 465).
 
 ## Building
 
