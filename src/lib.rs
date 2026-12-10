@@ -281,7 +281,7 @@ impl Firewall {
         let declared = cluster::capabilities(cluster)?;
         let placements = placed::placements(cluster, &declared)?;
         let wanted = requirements(cluster)?;
-        let required = |placement: &placed::Placement| -> &[String] {
+        let required = |placement: &Placement| -> &[String] {
             wanted
                 .iter()
                 .find(|(kind, name, _)| *kind == placement.placed && *name == placement.name)

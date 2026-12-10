@@ -49,6 +49,10 @@ impl Crossing {
 /// What the firewall declares of a crossing: open or closed, or nothing
 /// where no firewall is declared or no far end is named on its side.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[expect(
+    clippy::enum_variant_names,
+    reason = "not declared is the Report's own word for a crossing no firewall names"
+)]
 pub enum Declared {
     /// Let through: an opening names it, or it stays inside the cluster.
     Open,
