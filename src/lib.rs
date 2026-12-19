@@ -16,7 +16,7 @@
 //! ([`Firewall::agrees`]). The System Tests enforce it as local processes,
 //! where nothing else stands between a far end and a node; on machines
 //! Deploy-XmipEnvironment writes it as the machines' own firewall rules;
-//! and the Firewall & Proxy Report shows every crossing a node makes, open or
+//! and the Permission, Firewall & Proxy Report shows every crossing a node makes, open or
 //! closed as declared here ([`Firewall::tried`]).
 
 mod crossing;
