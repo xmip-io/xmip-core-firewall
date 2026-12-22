@@ -131,6 +131,9 @@ pub fn crossings(
     let keeps = roles
         .iter()
         .any(|(name, roles)| name == node && roles.contains(&NodeRole::Storage));
+    let arbitrates = roles
+        .iter()
+        .any(|(name, roles)| name == node && roles.contains(&NodeRole::Witness));
     let others: Vec<&str> = roles
         .iter()
         .map(|(name, _)| name.as_str())
@@ -145,6 +148,13 @@ pub fn crossings(
         .storage
         .nodes
         .iter()
+        .chain(
+            own.storage
+                .witness
+                .iter()
+                .filter(|_| keeps)
+                .map(|w| &w.address),
+        )
         .filter_map(|address| {
             let address = address.to_string();
             let (host, port) = address.rsplit_once(':')?;
@@ -182,7 +192,22 @@ pub fn crossings(
         }
         match (direction, stored) {
             (Direction::Inbound, Some(port)) if keeps => {
-                found.extend(others.iter().map(|peer| tcp(direction, port, peer)));
+                found.extend(
+                    roles
+                        .iter()
+                        .filter(|(name, declared)| {
+                            name != node && !declared.contains(&NodeRole::Witness)
+                        })
+                        .map(|(name, _)| tcp(direction, port, name)),
+                );
+            }
+            (Direction::Inbound, Some(port)) if arbitrates => {
+                found.extend(
+                    roles
+                        .iter()
+                        .filter(|(_, declared)| declared.contains(&NodeRole::Storage))
+                        .map(|(name, _)| tcp(direction, port, name)),
+                );
             }
             (Direction::Outbound, _) => {
                 found.extend(
