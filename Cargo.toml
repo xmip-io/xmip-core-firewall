@@ -20,6 +20,7 @@ toml = "1.2.1"
 configure = { workspace = true }
 # A node's roles, which say whom it opens its listeners to.
 node = { workspace = true }
+net = { workspace = true }
 
 [dev-dependencies]
 # The test cluster, whose nodes the firewall's tests are written with.

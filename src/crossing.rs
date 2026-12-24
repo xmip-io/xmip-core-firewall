@@ -31,6 +31,8 @@ pub struct Crossing {
     pub direction: Direction,
     pub protocol: String,
     pub place: Place,
+    /// Explicit Send Location port, independent of the firewall path.
+    pub destination_port: Option<u16>,
     pub peer: String,
     /// Whether the peer is a node of the cluster, inside the firewall.
     pub inside: bool,
@@ -171,6 +173,7 @@ pub fn crossings(
         direction,
         protocol: "tcp".to_string(),
         place: Place::Port(port),
+        destination_port: None,
         peer: peer.to_string(),
         inside: inside(peer),
     };
@@ -224,7 +227,24 @@ pub fn crossings(
             Placed::Send
         };
         for placement in on.iter().filter(|one| one.placed == placed) {
-            found.extend(located(node, direction, placement, firewall));
+            let destination_port = if placed == Placed::Send {
+                own.applications
+                    .iter()
+                    .filter(|app| app.name == placement.application)
+                    .flat_map(|app| &app.send_ports)
+                    .find(|bound| bound.node == node && bound.location.name == placement.name)
+                    .and_then(|bound| net::Target::parse(&bound.location.address).ok())
+                    .and_then(|target| target.host_and_port().ok()?.1)
+            } else {
+                None
+            };
+            found.extend(located(
+                node,
+                direction,
+                placement,
+                firewall,
+                destination_port,
+            ));
         }
     }
     Ok(found)
@@ -251,6 +271,7 @@ fn located(
     direction: Direction,
     placement: &placed::Placement,
     firewall: Option<&Firewall>,
+    destination_port: Option<u16>,
 ) -> Vec<Crossing> {
     let place = Place::Path(placement.folded());
     let opening: Option<&Opening> = firewall.and_then(|firewall| {
@@ -271,6 +292,7 @@ fn located(
             direction,
             protocol: protocol.to_string(),
             place: place.clone(),
+            destination_port,
             peer: peer.to_string(),
             inside: false,
         })
