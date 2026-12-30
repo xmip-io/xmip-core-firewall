@@ -32,9 +32,13 @@ repo where functionality, enums or objects does not belong*).
   alike). A Work Process crosses nothing.
 - **Every crossing each node makes.** `crossings` and `every_crossing`: a
   node's operate listener opened to those that operate and monitor it, a
-  Storage node's listener to every other node, each Receive Location placed
-  on it to the far ends that send; the operate listeners it reaches, every
-  Storage node, and the far ends its Send Ports deliver to. A crossing
+  Storage node's listener to every other node, the witness's to the Storage
+  nodes, the cluster's authority's to every other node, each Receive
+  Location placed on it to the far ends that send; the operate listeners it reaches, every
+  Storage node, and the far ends its Send Ports deliver to. Which of a
+  node's own listeners are open is `configure::listening`'s to say, as it
+  says it to `xmip-service --listening`, which the machine's firewall is
+  opened by. A crossing
   inside the cluster meets no firewall. `Firewall::tried` says each open,
   closed or not declared (`Declared`), and why in one sentence.
 

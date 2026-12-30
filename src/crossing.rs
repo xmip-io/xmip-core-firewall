@@ -4,7 +4,9 @@
 //! 2026-12-10).
 //!
 //! A node opens its operate listener to the nodes that operate and monitor
-//! it, a Storage node its listener to every other node, and each Receive
+//! it, a Storage node its listener to every other node, the witness its to
+//! the Storage nodes, the node serving the cluster's authority its to every
+//! other node, and each Receive
 //! Location placed on it to the far ends that send; it reaches every node's
 //! operate listener where it operates, every Storage node, and the far ends
 //! its Send Ports deliver to. A crossing inside the cluster meets no
@@ -13,6 +15,7 @@
 //! names is let through and every other is refused.
 
 use configure::cluster;
+use configure::listening::{self, Listener};
 use configure::placed::{self, Placed};
 use node::NodeRole;
 
@@ -141,11 +144,15 @@ pub fn crossings(
         .map(|(name, _)| name.as_str())
         .filter(|name| *name != node)
         .collect();
-    let operate = own
-        .operate
-        .as_ref()
-        .and_then(|operate| port(operate.listen.as_deref()?));
-    let stored = own.storage.listen.as_deref().and_then(port);
+    let listeners = listening::listeners(&own);
+    let listens = |one: Listener| {
+        listeners
+            .iter()
+            .find(|(_, at)| *at == one)
+            .map(|(port, _)| *port)
+    };
+    let operate = listens(Listener::Operate);
+    let stored = listens(Listener::Storage);
     let storage: Vec<(String, u16)> = own
         .storage
         .nodes
@@ -158,9 +165,8 @@ pub fn crossings(
                 .map(|w| &w.address),
         )
         .filter_map(|address| {
-            let address = address.to_string();
-            let (host, port) = address.rsplit_once(':')?;
-            Some((host.to_string(), port.parse().ok()?))
+            let (host, port) = net::authority::parse(address.as_str()).ok()?;
+            Some((host.to_string(), port?))
         })
         .filter(|(host, _)| host != node)
         .collect();
@@ -220,6 +226,15 @@ pub fn crossings(
                 );
             }
             _ => {}
+        }
+        // Every other node fetches its certificate and the list of those
+        // revoked from the node that serves the cluster's authority.
+        if operating {
+            for at in [Listener::Acme, Listener::Published] {
+                if let Some(port) = listens(at) {
+                    found.extend(others.iter().map(|peer| tcp(direction, port, peer)));
+                }
+            }
         }
         let placed = if operating {
             Placed::Receive
@@ -297,11 +312,4 @@ fn located(
             inside: false,
         })
         .collect()
-}
-
-/// The port of `host:port`.
-fn port(address: &str) -> Option<u16> {
-    address
-        .rsplit_once(':')
-        .and_then(|(_, port)| port.parse().ok())
 }

@@ -316,6 +316,28 @@ fn a_storage_node_opens_to_every_other_and_an_operator_reaches_every_node() {
     assert_eq!(reached, 4);
 }
 
+/// The node serving the cluster's authority is reached by every other node,
+/// for its certificate and for the list of those revoked.
+#[test]
+fn the_cluster_s_authority_is_reached_by_every_other_node() {
+    let names = names();
+    let cluster = format!(
+        "{}\n[nodes.{}.provision.node]\nsource = \"{}\"\nserve = \"0.0.0.0:7444\"\n\
+         publish = \"0.0.0.0:7445\"\n",
+        cluster(&names),
+        names.operator,
+        configure::listening::AUTHORITY
+    );
+    let crossings = crossings(&cluster, &names.operator, None).expect("crossed");
+    for port in [7444, 7445] {
+        let reached = crossings
+            .iter()
+            .filter(|one| one.direction == Direction::Inbound && one.place == Place::Port(port))
+            .count();
+        assert_eq!(reached, 4, "{port}");
+    }
+}
+
 #[test]
 fn without_a_firewall_a_location_s_crossing_names_any_far_end_and_is_not_declared() {
     let names = names();
