@@ -80,7 +80,7 @@ not overridden locally.
 ## Verification
 
 `cargo test` in the module, or, as a landing verifies it,
-`Start-XmipTest -Suite Xmip.Internal -Test module/core/operation/firewall`.
+`Start-XmipTest -Suite Xmip.Test.Module -Test module/core/operation/firewall`.
 The included workflow is manual-only and calls the versioned shared workflow at
 `xmip-io/.github@v1`. It does not run on pushes, pull requests or a
 schedule.
