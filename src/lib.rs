@@ -17,13 +17,17 @@
 //! where nothing else stands between a far end and a node; on machines
 //! Deploy-XmipEnvironment writes it as the machines' own firewall rules;
 //! and the Permission, Firewall & Proxy Report shows every crossing a node makes, open or
-//! closed as declared here ([`Firewall::tried`]).
+//! closed as declared here ([`Firewall::tried`]). What a node's machine
+//! itself needs, its name server, its domain controller and its gateway, the
+//! same file opens in `[[infrastructure]]` ([`Infrastructure`]).
 
 mod crossing;
+mod infrastructure;
 #[cfg(test)]
 mod tests;
 
 pub use crossing::{ANY_FAR_END, Crossing, Declared, NOT_DECLARED, crossings, every_crossing};
+pub use infrastructure::{Infrastructure, Need};
 
 use std::fmt;
 use std::path::Path;
@@ -84,11 +88,28 @@ impl Direction {
 }
 
 /// Where a crossing reaches: a path a file-based Location touches, its name
-/// folded (`Placement::folded`), or a TCP or UDP port.
+/// folded (`Placement::folded`), a TCP or UDP port, or a range of them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Place {
     Path(String),
     Port(u16),
+    /// From the first to the last, both of it.
+    Ports(u16, u16),
+}
+
+impl Place {
+    /// Every port there is.
+    pub const ANY: Self = Self::Ports(1, u16::MAX);
+
+    /// Whether `other` lies within it.
+    #[must_use]
+    pub fn holds(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Ports(first, last), Self::Port(port)) => (first..=last).contains(&port),
+            (Self::Ports(first, last), Self::Ports(from, to)) => first <= from && to <= last,
+            _ => self == other,
+        }
+    }
 }
 
 impl fmt::Display for Place {
@@ -96,6 +117,8 @@ impl fmt::Display for Place {
         match self {
             Self::Path(path) => formatter.write_str(path),
             Self::Port(port) => write!(formatter, "{port}"),
+            Self::Ports(1, u16::MAX) => formatter.write_str("any port"),
+            Self::Ports(first, last) => write!(formatter, "{first}-{last}"),
         }
     }
 }
@@ -160,13 +183,17 @@ struct Written {
 struct File {
     #[serde(default)]
     openings: Vec<Written>,
+    #[serde(default)]
+    infrastructure: Vec<infrastructure::Written>,
 }
 
 /// The firewall's openings: nothing crosses between a far end and a node
-/// that no opening lets through.
+/// that no opening lets through, and no machine of a node reaches what it
+/// needs of the network that no infrastructure lets it reach.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Firewall {
     openings: Vec<Opening>,
+    infrastructure: Vec<Infrastructure>,
 }
 
 impl Firewall {
@@ -175,8 +202,8 @@ impl Firewall {
     /// # Errors
     /// REFUSED, naming the opening, where the text is not TOML of
     /// `[[openings]]`, a direction is neither word, an opening names both a
-    /// path and a port or neither, a word is empty, or two openings let the
-    /// same crossing through.
+    /// path and a port or neither, a word is empty, two openings let the
+    /// same crossing through, or an `[[infrastructure]]` does not read.
     pub fn read(text: &str) -> Result<Self, String> {
         let file: File = toml::from_str(text)
             .map_err(|failure| format!("REFUSED: the firewall's file: {failure}"))?;
@@ -220,7 +247,16 @@ impl Firewall {
             }
             openings.push(opening);
         }
-        Ok(Self { openings })
+        let infrastructure = file
+            .infrastructure
+            .into_iter()
+            .enumerate()
+            .map(|(at, written)| Infrastructure::of(written, at + 1))
+            .collect::<Result<_, _>>()?;
+        Ok(Self {
+            openings,
+            infrastructure,
+        })
     }
 
     /// Every opening, in the file's order.
@@ -273,7 +309,9 @@ impl Firewall {
     /// opening's node is a node of the file declaring the opening's
     /// capability, at a Location placed there that requires it; every node
     /// declaring a capability an opening names has an opening of it; and
-    /// every Location placed requiring one crosses an opening at its node.
+    /// every Location placed requiring one crosses an opening at its node;
+    /// and every infrastructure is a machine `[environment]` names, open to
+    /// nodes of the file.
     ///
     /// # Errors
     /// Every disagreement, one sentence each, the first opening REFUSED.
@@ -364,6 +402,13 @@ impl Firewall {
                     "{} on {} requires {word}, and no opening lets it through",
                     placement.name, placement.node
                 ));
+            }
+        }
+        if !self.infrastructure.is_empty() {
+            let nodes: Vec<String> = declared.iter().map(|(node, _)| node.clone()).collect();
+            let machines = infrastructure::named(cluster)?;
+            for one in &self.infrastructure {
+                said.extend(one.disagreements(&nodes, &machines));
             }
         }
         if said.is_empty() {

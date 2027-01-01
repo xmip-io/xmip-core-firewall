@@ -19,11 +19,17 @@ repo where functionality, enums or objects does not belong*).
   opening naming both a path and a port or neither, an empty word, or two
   openings letting the same crossing through are refused, naming the
   opening.
+- **What a node's machine itself needs.** `[[infrastructure]]` in the same
+  file (`src/infrastructure.rs`): a machine `[environment]` names, `to` and
+  the `ports` it is reached at, each with its protocol, `53/udp` or a range,
+  `49152-65535/tcp`; or `through`, the way out through it. Open to every
+  node, or to those `from` names.
 - **Agreement with the cluster's file.** `Firewall::agrees`: every
   opening's node is a node of the file declaring its capability, at a
   Location placed there that requires it; every node declaring a
   capability an opening names has an opening of it; every Location placed
-  requiring one crosses an opening at its node. Placement reads the
+  requiring one crosses an opening at its node; every `[[infrastructure]]`
+  a machine `[environment]` names, open to nodes of the file. Placement reads the
   capabilities and never this file, so the two are held to each other.
 - **Where a Location is bound.** The firewall is `configure::placed::Gate`:
   a Location placed on a node goes to the far end its node's opening of its
@@ -38,7 +44,11 @@ repo where functionality, enums or objects does not belong*).
   Storage node, and the far ends its Send Ports deliver to. Which of a
   node's own listeners are open is `configure::listening`'s to say, as it
   says it to `xmip-service --listening`, which the machine's firewall is
-  opened by. A crossing
+  opened by. Last, what its machine needs
+  (`Need`): its name server, port 53 over UDP and TCP, which the
+  `domain_controller` is; where it runs Windows, its domain controller, at the
+  ports Microsoft lists for a member; and, where it is `online`, the way out
+  through the `gateway`. A crossing
   inside the cluster meets no firewall. `Firewall::tried` says each open,
   closed or not declared (`Declared`), and why in one sentence.
 

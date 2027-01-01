@@ -12,13 +12,16 @@
 //! its Send Ports deliver to. A crossing inside the cluster meets no
 //! firewall: it stands between the cluster and its far ends. A Location's
 //! crossing is tried from every far end on its side, so the one its opening
-//! names is let through and every other is refused.
+//! names is let through and every other is refused. Last come those its
+//! machine itself needs: its name server, its domain controller and its
+//! gateway ([`Need`]).
 
 use configure::cluster;
 use configure::listening::{self, Listener};
 use configure::placed::{self, Placed};
 use node::NodeRole;
 
+use crate::infrastructure::{self, Need};
 use crate::{Direction, Firewall, Opening, Place};
 
 /// The peer of a Location's crossing where no firewall names a far end.
@@ -39,6 +42,8 @@ pub struct Crossing {
     pub peer: String,
     /// Whether the peer is a node of the cluster, inside the firewall.
     pub inside: bool,
+    /// What the node's machine needs by it; none where Xmip itself makes it.
+    pub need: Option<Need>,
 }
 
 impl Crossing {
@@ -83,6 +88,12 @@ impl Firewall {
     /// What the firewall declares of `crossing`, and why in a sentence.
     #[must_use]
     pub fn tried(&self, crossing: &Crossing) -> (Declared, String) {
+        if let Some(need) = crossing.need {
+            return match infrastructure::tried(&self.infrastructure, crossing, need) {
+                Ok(why) => (Declared::Open, why),
+                Err(refused) => (Declared::Closed, refused),
+            };
+        }
         let (from, to) = crossing.ends();
         let at = format!("{} {}", crossing.protocol, crossing.place);
         if crossing.inside {
@@ -110,7 +121,8 @@ impl Firewall {
 /// Every crossing the node `node` of the cluster's file `cluster` makes,
 /// inbound first: its operate listener, its Storage listener where it keeps
 /// Xmip Storage, and each Receive Location placed on it; then each operate
-/// listener it reaches, each Storage node, and each Send Port placed on it.
+/// listener it reaches, each Storage node, each Send Port placed on it, and
+/// what its machine needs of the network.
 /// A Location's crossing is one for each far end `firewall` names on its
 /// side, or one with [`ANY_FAR_END`] where none is named.
 ///
@@ -182,6 +194,7 @@ pub fn crossings(
         destination_port: None,
         peer: peer.to_string(),
         inside: inside(peer),
+        need: None,
     };
     let mut found = Vec::new();
     for (direction, operating) in [(Direction::Inbound, true), (Direction::Outbound, false)] {
@@ -262,6 +275,7 @@ pub fn crossings(
             ));
         }
     }
+    found.extend(infrastructure::needed(cluster, node)?);
     Ok(found)
 }
 
@@ -310,6 +324,7 @@ fn located(
             destination_port,
             peer: peer.to_string(),
             inside: false,
+            need: None,
         })
         .collect()
 }
